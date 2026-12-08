@@ -37,7 +37,8 @@ const TERMS_SECTIONS: LegalSection[] = [
   {
     title: "4. Intellectual Property & DMCA",
     paragraphs: [
-      "VeloFetch does not host, index, or archive user-submitted videos on a permanent basis. All trademarks, logos, and media streams remain the property of their respective owners.",
+      "VeloFetch is an independent utility and is not affiliated with, endorsed by, or sponsored by YouTube, Google, TikTok, Meta, Instagram, X, or any other third-party platform. All trademarks, logos, and media streams remain the property of their respective owners.",
+      "VeloFetch does not host, index, or archive user-submitted videos on a permanent basis, and does not facilitate the downloading of streams restricted by source platform access controls.",
       "If you are a copyright owner and believe VeloFetch is being used in connection with infringing material, please submit a notice via our Contact & DMCA page or email support@velofetch.app.",
     ],
   },

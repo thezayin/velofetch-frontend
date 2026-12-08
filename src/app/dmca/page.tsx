@@ -34,7 +34,8 @@ const DMCA_SECTIONS: LegalSection[] = [
   {
     title: "3. Designated Compliance Contact",
     paragraphs: [
-      "Send DMCA notices directly to our compliance desk at support@velofetch.app with the subject line 'DMCA Takedown Notice', or submit them through our Contact & DMCA form. Valid notices are reviewed and actioned promptly.",
+      "Send DMCA notices directly to our compliance desk at support@velofetch.app with the subject line 'DMCA Takedown Notice', or submit them through our Contact & DMCA form. Valid notices are reviewed and added to our technical URL/domain blocklist promptly.",
+      "In accordance with applicable copyright law, VeloFetch enforces a strict repeat-infringer policy and permanently restricts access or blocks domains associated with repeated valid infringement notices.",
     ],
   },
   {
