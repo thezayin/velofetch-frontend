@@ -10,11 +10,11 @@ const config = PLATFORM_SEO_CONFIGS.tiktok;
 
 export const metadata: Metadata = buildPlatformMetadata(config);
 
-export default function PlatformPage() {
+export default function Page() {
   return (
     <>
       <DownloaderView
-        defaultPlatform={config.platform}
+        activePlatform={config.platform}
         heading={config.heading}
         subtitle={config.subtitle}
       />

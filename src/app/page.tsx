@@ -10,11 +10,11 @@ const config = PLATFORM_SEO_CONFIGS.home;
 
 export const metadata: Metadata = buildPlatformMetadata(config);
 
-export default function HomePage() {
+export default function Page() {
   return (
     <>
       <DownloaderView
-        defaultPlatform={config.platform}
+        activePlatform={config.platform}
         heading={config.heading}
         subtitle={config.subtitle}
       />

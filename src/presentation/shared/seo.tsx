@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { PlatformId } from "@/domain/entities/media";
+import type { Platform } from "@/domain/entities/media";
 
 export interface FaqItem {
   question: string;
@@ -7,7 +7,7 @@ export interface FaqItem {
 }
 
 export interface PlatformSeoConfig {
-  platform: PlatformId;
+  platform: Platform;
   path: string;
   title: string;
   description: string;
