@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Toaster } from "sonner";
 import { ObservabilityProvider } from "@/presentation/shared/ObservabilityProvider";
+import { getSiteUrl } from "@/presentation/shared/seo";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
   title: "VeloFetch — Fast Video & Media Downloader",
   description:
     "Download public videos from YouTube, TikTok, Instagram, Facebook, and X in high quality.",
