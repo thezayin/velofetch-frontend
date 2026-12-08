@@ -27,9 +27,9 @@ export function getSiteUrl(): string {
 const COMMON_FAQS: FaqItem[] = [
   {
     question:
-      "How does VeloFetch download TikTok and Instagram Reels without watermarks?",
+      "How does VeloFetch save clean MP4 copies of my public TikTok and Instagram Reels?",
     answer:
-      "Instead of blurring or cropping the video, VeloFetch locates the clean, original MP4 stream stored on the platform's CDN before any bouncing watermark overlay is applied.",
+      "When creators archive or back up their own public posts, VeloFetch fetches the standard publicly accessible MP4 web stream directly from the CDN without re-encoding or adding third-party overlays.",
   },
   {
     question: "Can VeloFetch scan an entire webpage with multiple videos?",
@@ -39,7 +39,12 @@ const COMMON_FAQS: FaqItem[] = [
   {
     question: "Is VeloFetch GDPR compliant and private?",
     answer:
-      "Yes. We do not require accounts or store your downloads, and you can customize or reject non-essential analytics and advertising cookies anytime via Cookie Preferences.",
+      "Yes. We do not require accounts or permanently store your files (temporary links auto-expire in 15 minutes), and you can customize or reject non-essential analytics and advertising cookies anytime via Cookie Preferences.",
+  },
+  {
+    question: "What videos am I permitted to download with VeloFetch?",
+    answer:
+      "VeloFetch is strictly for saving videos you own, content licensed under Creative Commons or in the public domain, or streams you have explicit permission from the rights holder to archive. Bypassing DRM, paywalls, or platform access restrictions is prohibited.",
   },
 ];
 
@@ -48,12 +53,12 @@ export const PLATFORM_SEO_CONFIGS: Record<string, PlatformSeoConfig> = {
     key: "home",
     platform: "generic",
     path: "/",
-    title: "VeloFetch — Download Any Video. Pure. Instant.",
+    title: "VeloFetch — Save Public Videos. Pure. Instant.",
     description:
-      "Download public videos from TikTok, Instagram Reels, YouTube 4K, and any webpage with zero watermarks. Fast, private, and free.",
-    heading: "Download Any Video. Pure. Instant.",
+      "Inspect and archive your own or publicly authorized videos from TikTok, Instagram Reels, YouTube, and public webpages in original quality. Fast, private, and free.",
+    heading: "Save Public Videos. Pure. Instant.",
     subtitle:
-      "Paste any TikTok, Instagram Reel, or YouTube link—or drop an entire webpage URL to scan and save every embedded video in original quality.",
+      "Paste a public link to archive videos you own or have permission to save—or scan a public webpage for embedded MP4 streams in original quality.",
     faqs: COMMON_FAQS,
   },
   tiktok: {
@@ -84,12 +89,12 @@ export const PLATFORM_SEO_CONFIGS: Record<string, PlatformSeoConfig> = {
     key: "youtube",
     platform: "youtube",
     path: "/youtube",
-    title: "YouTube 4K & 1080p MP4 Video Downloader — VeloFetch",
+    title: "YouTube Public Video & Metadata Inspector — VeloFetch",
     description:
-      "Download public YouTube videos in 4K UHD, 1080p Full HD MP4, or high-bitrate MP3 audio.",
-    heading: "YouTube 4K Video Downloader",
+      "Inspect metadata and archive your own uploads, Creative Commons, or authorized public YouTube videos in MP4 or audio formats.",
+    heading: "YouTube Public Video Inspector",
     subtitle:
-      "Paste any public YouTube link to inspect available 4K, 1080p, 720p, and MP3 streams.",
+      "Paste a public YouTube link to inspect video metadata and save streams you own or are authorized to archive.",
     faqs: COMMON_FAQS,
   },
   facebook: {

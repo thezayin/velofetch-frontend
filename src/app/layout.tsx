@@ -27,9 +27,9 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
-  title: "VeloFetch — Download Any Video. Pure. Instant.",
+  title: "VeloFetch — Save Public Videos. Pure. Instant.",
   description:
-    "Download public videos from TikTok, Instagram Reels, YouTube 4K, and any webpage with zero watermarks. Fast, private, and free.",
+    "Inspect and archive your own or publicly authorized videos from TikTok, Instagram Reels, YouTube, and public webpages in original quality. Fast, private, and free.",
 };
 
 export default function RootLayout({

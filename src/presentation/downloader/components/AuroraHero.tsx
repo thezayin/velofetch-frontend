@@ -82,7 +82,7 @@ export function AuroraHero({
           </h1>
         ) : (
           <h1 className="font-display font-extrabold text-4xl sm:text-5xl md:text-[58px] tracking-tight text-[#0F172A] leading-[1.06]">
-            Download Any Video.
+            Save Public Videos.
             <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#0F172A] via-[#4F46E5] to-cyan-600">
               Pure. Instant.
