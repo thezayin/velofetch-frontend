@@ -24,7 +24,7 @@ export function Footer({ onOpenContact, onOpenGdpr }: FooterProps) {
               </span>
             </div>
             <p className="text-slate-400 leading-relaxed">
-              Universal video downloader & webpage media scanner. Clean HD downloads with zero watermarks and transparent privacy controls.
+              Public video archiver & webpage media scanner. Save authorized HD streams in original quality with transparent privacy controls.
             </p>
             <div className="flex items-center gap-2 pt-1">
               <a
@@ -93,7 +93,7 @@ export function Footer({ onOpenContact, onOpenGdpr }: FooterProps) {
               </li>
               <li>
                 <Link href="/youtube" className="hover:text-white transition-colors">
-                  YouTube 4K
+                  YouTube Inspector
                 </Link>
               </li>
               <li>

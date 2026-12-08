@@ -73,7 +73,7 @@ export function AuroraHero({
       <section className="relative z-10 max-w-4xl mx-auto px-4 pt-12 pb-8 sm:pt-20 sm:pb-12 text-center">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 backdrop-blur-md border border-slate-200/80 shadow-sm text-[11px] font-semibold text-[#475569] mb-6">
           <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
-          <span>Watermark-Free HD • 4K UHD • Full Webpage Scanner</span>
+          <span>Original HD Quality • Public Streams • Webpage Scanner</span>
         </div>
 
         {headline ? (
