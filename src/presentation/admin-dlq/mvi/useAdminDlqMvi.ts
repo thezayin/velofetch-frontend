@@ -1,107 +1,72 @@
 "use client";
 
-import { useCallback, useEffect, useReducer } from "react";
-import { container } from "@/di/container";
-import { toUserMessage } from "@/domain/errors/DomainError";
+import { useCallback, useReducer, useRef } from "react";
+import { appContainer } from "@/data/di/container";
+import { DomainError } from "@/domain/errors/DomainError";
 import {
-  type AdminDlqIntent,
-  adminDlqReducer,
   initialAdminDlqState,
+  type AdminDlqIntent,
 } from "./AdminDlqContract";
+import { adminDlqReducer } from "./adminDlqReducer";
 
 export function useAdminDlqMvi() {
   const [state, rawDispatch] = useReducer(
     adminDlqReducer,
     initialAdminDlqState
   );
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
-  const loadSnapshot = useCallback(async (key: string) => {
+  const dispatch = useCallback(async (intent: AdminDlqIntent) => {
+    const current = stateRef.current;
+
+    if (intent.type === "ADMIN_KEY_CHANGED") {
+      rawDispatch(intent);
+      return;
+    }
+
     rawDispatch({ type: "LOADING" });
+
     try {
-      const snapshot = await container.manageDlqUseCase.list(key);
-      sessionStorage.setItem("velofetch_admin_key", key);
-      rawDispatch({ type: "LOAD_SUCCESS", key, snapshot });
+      if (intent.type === "LOAD_DLQ") {
+        const snapshot = await appContainer.manageDlqUseCase.load(
+          current.adminKey
+        );
+        rawDispatch({ type: "LOADED", snapshot });
+      } else if (intent.type === "REPLAY_JOB") {
+        await appContainer.manageDlqUseCase.replay(
+          current.adminKey,
+          intent.jobId
+        );
+        const snapshot = await appContainer.manageDlqUseCase.load(
+          current.adminKey
+        );
+        rawDispatch({
+          type: "LOADED",
+          snapshot,
+          notice: `Requeued job ${intent.jobId}.`,
+        });
+      } else if (intent.type === "PURGE_DLQ") {
+        const count = await appContainer.manageDlqUseCase.purge(
+          current.adminKey
+        );
+        const snapshot = await appContainer.manageDlqUseCase.load(
+          current.adminKey
+        );
+        rawDispatch({
+          type: "LOADED",
+          snapshot,
+          notice: `Purged ${count} dead-letter jobs.`,
+        });
+      }
     } catch (err) {
-      rawDispatch({
-        type: "FAILURE",
-        error: toUserMessage(err, "Failed to load DLQ."),
-      });
+      const msg =
+        err instanceof DomainError
+          ? err.message
+          : "Admin DLQ operation failed.";
+      rawDispatch({ type: "FAILURE", error: msg });
     }
   }, []);
-
-  useEffect(() => {
-    const saved = sessionStorage.getItem("velofetch_admin_key");
-    if (saved) {
-      loadSnapshot(saved);
-    }
-  }, [loadSnapshot]);
-
-  const dispatch = useCallback(
-    async (intent: AdminDlqIntent) => {
-      switch (intent.type) {
-        case "KEY_INPUT_CHANGED":
-          rawDispatch(intent);
-          return;
-
-        case "LOAD_DLQ": {
-          const key = (intent.overrideKey ?? state.adminKeyInput).trim();
-          await loadSnapshot(key);
-          return;
-        }
-
-        case "REPLAY_ONE": {
-          try {
-            const msg = await container.manageDlqUseCase.replayOne(
-              state.activeKey,
-              intent.jobId
-            );
-            rawDispatch({ type: "ACTION_NOTICE", notice: msg });
-            await loadSnapshot(state.activeKey);
-          } catch (err) {
-            rawDispatch({
-              type: "FAILURE",
-              error: toUserMessage(err, "Replay failed."),
-            });
-          }
-          return;
-        }
-
-        case "REPLAY_ALL": {
-          try {
-            const msg = await container.manageDlqUseCase.replayAll(
-              state.activeKey
-            );
-            rawDispatch({ type: "ACTION_NOTICE", notice: msg });
-            await loadSnapshot(state.activeKey);
-          } catch (err) {
-            rawDispatch({
-              type: "FAILURE",
-              error: toUserMessage(err, "Bulk replay failed."),
-            });
-          }
-          return;
-        }
-
-        case "PURGE_ALL": {
-          if (!confirm("Purge all jobs from the dead-letter queue?")) return;
-          try {
-            const msg = await container.manageDlqUseCase.purgeAll(
-              state.activeKey
-            );
-            rawDispatch({ type: "ACTION_NOTICE", notice: msg });
-            await loadSnapshot(state.activeKey);
-          } catch (err) {
-            rawDispatch({
-              type: "FAILURE",
-              error: toUserMessage(err, "Purge failed."),
-            });
-          }
-          return;
-        }
-      }
-    },
-    [loadSnapshot, state.activeKey, state.adminKeyInput]
-  );
 
   return { state, dispatch };
 }

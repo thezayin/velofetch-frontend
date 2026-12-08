@@ -1,33 +1,22 @@
-import type { ContactReceipt, ContactSubmission } from "@/domain/entities/media";
+import type { ContactReceipt, ContactSubmission } from "@/domain/entities/contact";
 import type { ContactRepository } from "@/domain/repo/ContactRepository";
 import { HttpApiClient } from "../datasource/HttpApiClient";
-
-interface ContactResponseDto {
-  status: string;
-  reference_id: string;
-}
+import { ApiMappers, type ContactResponseDto } from "../mapper/apiMappers";
 
 export class ContactRepositoryImpl implements ContactRepository {
   constructor(private readonly client: HttpApiClient) {}
 
-  async submit(payload: ContactSubmission): Promise<ContactReceipt> {
-    const dto = await this.client.requestJson<ContactResponseDto>(
-      "/api/v1/contact",
-      {
-        method: "POST",
-        body: JSON.stringify({
-          name: payload.name,
-          email: payload.email,
-          message: payload.message,
-          gdpr_consent: payload.gdprConsent,
-          turnstile_token: payload.turnstileToken,
-        }),
+  async submitContact(submission: ContactSubmission): Promise<ContactReceipt> {
+    const dto = await this.client.request<ContactResponseDto>("/api/v1/contact", {
+      method: "POST",
+      body: {
+        name: submission.name,
+        email: submission.email,
+        message: submission.message,
+        gdpr_consent: submission.gdprConsent,
+        turnstile_token: submission.turnstileToken,
       },
-      "submit_contact"
-    );
-    return {
-      status: dto.status,
-      referenceId: dto.reference_id,
-    };
+    });
+    return ApiMappers.mapContactReceipt(dto);
   }
 }

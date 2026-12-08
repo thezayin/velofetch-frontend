@@ -1,94 +1,43 @@
-"use client";
-
-import * as Sentry from "@sentry/nextjs";
 import posthog from "posthog-js";
+import type { GdprPreferences } from "@/domain/entities/consent";
 
 export interface TelemetryEvent {
-  event: string;
-  requestId?: string;
-  platform?: string;
-  status?: number;
-  detail?: string;
-  meta?: Record<string, unknown>;
+  name: string;
+  attributes?: Record<string, string | number | boolean>;
 }
 
-let initialized = false;
+export class TelemetryTracker {
+  private initialized = false;
+  private analyticsAllowed = false;
 
-export function initObservability(): void {
-  if (initialized || typeof window === "undefined") return;
-  initialized = true;
+  applyConsent(prefs: GdprPreferences | null): void {
+    if (typeof window === "undefined") return;
+    const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+    const host =
+      process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com";
 
-  const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY || "";
-  const posthogHost =
-    process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
+    this.analyticsAllowed = Boolean(prefs?.analytics);
 
-  if (posthogKey) {
-    posthog.init(posthogKey, {
-      api_host: posthogHost,
-      capture_pageview: true,
-      capture_pageleave: true,
-      persistence: "memory", // cookieless by default
-    });
-  }
+    if (!key) return;
 
-  const sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN || "";
-  if (sentryDsn && !Sentry.getClient()) {
-    Sentry.init({
-      dsn: sentryDsn,
-      environment: process.env.NODE_ENV,
-      tracesSampleRate: 0.2,
-    });
-  }
-}
-
-export function createRequestId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return `vf-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-}
-
-export function trackEvent(payload: TelemetryEvent): void {
-  const record = {
-    ts: new Date().toISOString(),
-    route: typeof window !== "undefined" ? window.location.pathname : "/",
-    ...payload,
-  };
-
-  if (process.env.NODE_ENV !== "production") {
-    console.info("[velofetch:telemetry]", record);
-  }
-
-  if (typeof window !== "undefined") {
-    if (process.env.NEXT_PUBLIC_POSTHOG_KEY) {
-      posthog.capture(payload.event, record);
-    }
-
-    if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
-      if (
-        payload.event === "ui_render_crash" ||
-        payload.status === 0 ||
-        (typeof payload.status === "number" && payload.status >= 500)
-      ) {
-        Sentry.captureMessage(
-          `[${payload.event}] ${payload.detail || "System error"}`,
-          {
-            level: "error",
-            tags: {
-              requestId: payload.requestId || "none",
-              platform: payload.platform || "unknown",
-            },
-            extra: record,
-          }
-        );
-      } else {
-        Sentry.addBreadcrumb({
-          category: "velofetch",
-          message: payload.event,
-          data: record,
-          level: "info",
+    if (this.analyticsAllowed) {
+      if (!this.initialized) {
+        posthog.init(key, {
+          api_host: host,
+          capture_pageview: true,
+          persistence: "localStorage",
         });
+        this.initialized = true;
+      } else {
+        posthog.opt_in_capturing();
       }
+    } else if (this.initialized) {
+      posthog.opt_out_capturing();
     }
+  }
+
+  track(event: TelemetryEvent): void {
+    if (!this.analyticsAllowed || !this.initialized) return;
+    posthog.capture(event.name, event.attributes);
   }
 }

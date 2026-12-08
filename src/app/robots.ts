@@ -1,18 +1,10 @@
 import type { MetadataRoute } from "next";
+import { getSiteUrl } from "@/presentation/shared/seo/seo";
 
 export default function robots(): MetadataRoute.Robots {
-  const siteUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL || "https://velofetch.app"
-  ).replace(/\/+$/, "");
-
+  const siteUrl = getSiteUrl();
   return {
-    rules: [
-      {
-        userAgent: "*",
-        allow: "/",
-        disallow: ["/admin", "/api/"],
-      },
-    ],
+    rules: [{ userAgent: "*", allow: "/", disallow: ["/admin"] }],
     sitemap: `${siteUrl}/sitemap.xml`,
   };
 }

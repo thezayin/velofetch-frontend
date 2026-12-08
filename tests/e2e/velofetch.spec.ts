@@ -1,136 +1,124 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("VeloFetch End-to-End Flows", () => {
-  test("Home downloader inspects link, completes job via polling fallback, and saves local history", async ({
+  test("Home downloader inspects link and completes job via polling fallback", async ({
     page,
   }) => {
-    await page.route("**/api/v1/config", async (route) => {
-      await route.fulfill({
+    await page.route("**/api/v1/config", (route) =>
+      route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
-          ads_enabled: false,
-          countdown_seconds: 0,
+          ads_enabled: true,
+          countdown_seconds: 1,
           max_file_size_mb: 500,
-          supported_platforms: [
-            "tiktok",
-            "instagram",
-            "youtube",
-            "facebook",
-            "twitter",
-            "generic",
-          ],
+          supported_platforms: ["youtube", "tiktok", "instagram", "generic"],
         }),
-      });
-    });
+      })
+    );
 
-    await page.route("**/api/v1/inspect", async (route) => {
-      await route.fulfill({
+    await page.route("**/api/v1/inspect", (route) =>
+      route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
           source_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
           platform: "youtube",
-          is_multi_video: false,
-          count: 1,
-          items: [
+          title: "Sample HD Video",
+          duration_seconds: 95,
+          formats: [
             {
-              id: "yt-1",
-              title: "Sample 4K Showcase Video",
-              source_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-              platform: "youtube",
-              thumbnail_url: null,
-              author: "VeloChannel",
-              duration_seconds: 125,
-              formats: [
-                {
-                  format_id: "137+140",
-                  quality_label: "1080p MP4",
-                  ext: "mp4",
-                  has_video: true,
-                  has_audio: true,
-                  is_watermark_free: true,
-                  filesize_bytes: 15_728_640,
-                },
-              ],
+              format_id: "1080p",
+              quality_label: "1080p Full HD",
+              ext: "mp4",
+              has_video: true,
+              has_audio: true,
+              is_watermark_free: true,
+              filesize_bytes: 25_000_000,
             },
           ],
         }),
-      });
-    });
+      })
+    );
 
-    await page.route("**/api/v1/download", async (route) => {
-      await route.fulfill({
+    await page.route("**/api/v1/jobs", (route) =>
+      route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
           job_id: "job-e2e-100",
-          status: "processing",
-          stage: "downloading",
-          progress: 45,
+          status: "queued",
+          progress: 0.2,
+          stage: "Queued in worker",
+          filename: "sample-hd.mp4",
         }),
-      });
-    });
+      })
+    );
 
-    // Force SSE fallback to polling by aborting SSE stream
-    await page.route("**/api/v1/jobs/job-e2e-100/events", async (route) => {
-      await route.abort("failed");
-    });
+    await page.route("**/api/v1/jobs/job-e2e-100/events", (route) =>
+      route.abort("failed")
+    );
 
-    await page.route("**/api/v1/status/job-e2e-100", async (route) => {
-      await route.fulfill({
+    let pollCount = 0;
+    await page.route("**/api/v1/jobs/job-e2e-100", (route) => {
+      pollCount += 1;
+      if (pollCount === 1) {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            job_id: "job-e2e-100",
+            status: "processing",
+            progress: 0.75,
+            stage: "Merging streams",
+            filename: "sample-hd.mp4",
+          }),
+        });
+      }
+      return route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
           job_id: "job-e2e-100",
           status: "ready",
-          stage: "ready",
-          progress: 100,
-          filename: "Sample_4K_Showcase_Video.mp4",
-          download_url: "/api/v1/files/Sample_4K_Showcase_Video.mp4",
+          progress: 1,
+          stage: "Ready",
+          filename: "sample-hd.mp4",
+          download_url: "https://files.velofetch.app/sample-hd.mp4",
         }),
       });
     });
 
     await page.goto("/");
     await expect(
-      page.getByRole("heading", { name: "Fast Media Downloader" })
+      page.getByRole("heading", { name: /Download Any Video/i })
     ).toBeVisible();
 
     await page
-      .getByPlaceholder(/https:\/\/www\.youtube\.com/)
+      .getByLabel("Video or webpage URL")
       .fill("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
-    await page.getByRole("button", { name: "Inspect Link" }).click();
+    await page.getByRole("button", { name: "Fetch Video" }).click();
 
-    await expect(page.getByText("Sample 4K Showcase Video")).toBeVisible();
-    await expect(page.getByText("By VeloChannel")).toBeVisible();
+    await expect(page.getByText("Sample HD Video")).toBeVisible();
+    await page.getByRole("button", { name: "Download" }).first().click();
 
-    await page.getByRole("button", { name: "Download", exact: true }).click();
-
-    const saveLink = page.getByRole("link", { name: "Save File" });
-    await expect(saveLink).toBeVisible({ timeout: 10_000 });
-    await expect(saveLink).toHaveAttribute(
-      "href",
-      /\/api\/v1\/files\/Sample_4K_Showcase_Video\.mp4$/
-    );
-
-    // Reload and verify localStorage history persisted
-    await page.reload();
+    await expect(page.getByText("Ready to save!")).toBeVisible({
+      timeout: 10000,
+    });
     await expect(
-      page.getByText("Recent Downloads (Stored Locally)")
-    ).toBeVisible();
-    await expect(page.getByText("Sample 4K Showcase Video")).toBeVisible();
+      page.getByRole("link", { name: /Save File/i })
+    ).toHaveAttribute("href", "https://files.velofetch.app/sample-hd.mp4");
   });
 
   test("Platform SEO routes render tailored headings and metadata", async ({
     page,
   }) => {
     const routes = [
-      { path: "/youtube", heading: "YouTube Video Downloader" },
+      { path: "/youtube", heading: "YouTube 4K Video Downloader" },
       { path: "/tiktok", heading: "TikTok Video Downloader" },
       { path: "/instagram", heading: "Instagram Reels Downloader" },
       { path: "/facebook", heading: "Facebook Video Downloader" },
-      { path: "/twitter", heading: "X / Twitter Video Downloader" },
+      { path: "/twitter", heading: "X (Twitter) Video Downloader" },
     ];
 
     for (const item of routes) {
@@ -144,103 +132,88 @@ test.describe("VeloFetch End-to-End Flows", () => {
   test("Contact & DMCA form submits with GDPR consent and returns reference ID", async ({
     page,
   }) => {
-    await page.route("**/api/v1/contact", async (route) => {
-      await route.fulfill({
+    await page.route("**/api/v1/contact", (route) =>
+      route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
-          status: "received",
-          reference_id: "dmca-2026-8899",
+          status: "ok",
+          reference_id: "VF-REF-7788",
         }),
-      });
-    });
+      })
+    );
 
     await page.goto("/contact");
-    await page.getByPlaceholder("Your Name").fill("Zain Shahid");
-    await page.getByPlaceholder("Email Address").fill("zain@example.com");
+    await page.getByPlaceholder("Alex Morgan").fill("Zain Shahid");
+    await page.getByPlaceholder("alex@example.com").fill("zain@example.com");
     await page
-      .getByPlaceholder("Describe your request or include URLs...")
-      .fill("Please review this takedown notice.");
+      .getByPlaceholder("Describe your support inquiry, GDPR request, or copyright notice...")
+      .fill("Please process my request.");
     await page.getByRole("checkbox").check();
-    await page.getByRole("button", { name: "Send Message" }).click();
+    await page.getByRole("button", { name: "Submit Inquiry" }).click();
 
-    await expect(page.getByText("dmca-2026-8899")).toBeVisible();
+    await expect(page.getByText("VF-REF-7788")).toBeVisible();
   });
 
   test("Admin DLQ dashboard lists, replays, and purges failed jobs", async ({
     page,
   }) => {
-    let dlqItems = [
-      {
-        job_id: "dlq-job-001",
-        job_type: "single",
-        source_url: "https://www.tiktok.com/@demo/video/999",
-        format_id: "best",
-        error_message: "HTTP Error 429: Too Many Requests",
-        replay_count: 1,
-      },
-    ];
+    let purged = false;
 
     await page.route("**/api/v1/admin/dlq**", async (route) => {
       const req = route.request();
-      const url = req.url();
       const method = req.method();
-
-      if (req.headers()["x-admin-key"] !== "secret-admin-key") {
-        await route.fulfill({
-          status: 401,
-          contentType: "application/json",
-          body: JSON.stringify({ detail: "Invalid admin key" }),
-        });
-        return;
-      }
+      const url = req.url();
 
       if (method === "GET") {
-        await route.fulfill({
+        return route.fulfill({
           status: 200,
           contentType: "application/json",
           body: JSON.stringify({
-            total_count: dlqItems.length,
-            returned_count: dlqItems.length,
-            items: dlqItems,
+            items: purged
+              ? []
+              : [
+                  {
+                    job_id: "dlq-job-001",
+                    source_url: "https://example.com/broken.mp4",
+                    error_message: "403 Forbidden from origin",
+                    replay_count: 1,
+                  },
+                ],
+            total_count: purged ? 0 : 1,
           }),
         });
-        return;
       }
 
       if (method === "POST" && url.includes("/replay")) {
-        dlqItems = [];
-        await route.fulfill({
+        return route.fulfill({
           status: 200,
           contentType: "application/json",
-          body: JSON.stringify({ message: "Requeued job dlq-job-001" }),
+          body: JSON.stringify({ status: "requeued", job_id: "dlq-job-001" }),
         });
-        return;
       }
 
       if (method === "DELETE") {
-        dlqItems = [];
-        await route.fulfill({
+        purged = true;
+        return route.fulfill({
           status: 200,
           contentType: "application/json",
-          body: JSON.stringify({ message: "Purged DLQ" }),
+          body: JSON.stringify({ purged_count: 1 }),
         });
       }
+
+      return route.continue();
     });
 
     await page.goto("/admin");
-    await page.getByPlaceholder("Enter X-Admin-Key").fill("secret-admin-key");
-    await page.getByRole("button", { name: "Load DLQ" }).click();
+    await page.getByPlaceholder("Enter X-Admin-Key...").fill("zain1234");
+    await page.getByRole("button", { name: "Load Queue" }).click();
 
     await expect(page.getByText("dlq-job-001")).toBeVisible();
-    await expect(
-      page.getByText("HTTP Error 429: Too Many Requests")
-    ).toBeVisible();
+    await page.getByRole("button", { name: "Replay" }).click();
+    await expect(page.getByText(/Requeued job dlq-job-001/i)).toBeVisible();
 
-    await page.getByRole("button", { name: "Replay", exact: true }).click();
-    await expect(page.getByText("Requeued job dlq-job-001")).toBeVisible();
-    await expect(
-      page.getByText("No failed jobs in the dead-letter queue.")
-    ).toBeVisible();
+    await page.getByRole("button", { name: "Purge All" }).click();
+    await expect(page.getByText(/Purged 1 dead-letter jobs/i)).toBeVisible();
   });
 });

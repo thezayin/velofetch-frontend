@@ -7,16 +7,19 @@ import type {
 export interface MediaRepository {
   getPublicConfig(): Promise<PublicConfig>;
   inspectUrl(url: string, turnstileToken: string | null): Promise<InspectResult>;
-  enqueueDownload(sourceUrl: string, formatId: string): Promise<DownloadJob>;
-  enqueueBatchDownload(
-    sourceUrls: string[],
-    formatId: string
+  createSingleJob(
+    sourceUrl: string,
+    formatId: string,
+    turnstileToken: string | null
   ): Promise<DownloadJob>;
-  getJobStatus(jobId: string): Promise<DownloadJob>;
-  subscribeToJob(
+  createBatchJob(
+    sourceUrls: string[],
+    turnstileToken: string | null
+  ): Promise<DownloadJob>;
+  getJob(jobId: string): Promise<DownloadJob>;
+  streamJob(
     jobId: string,
     onUpdate: (job: DownloadJob) => void,
-    onError: (message: string) => void
+    onError: (err: Error) => void
   ): () => void;
-  resolveDownloadUrl(downloadUrl: string): string;
 }

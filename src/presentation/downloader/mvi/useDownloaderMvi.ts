@@ -1,39 +1,34 @@
 "use client";
 
 import { useCallback, useEffect, useReducer, useRef } from "react";
-import { toast } from "sonner";
-import { trackEvent } from "@/data/datasource/telemetry";
-import { container } from "@/di/container";
-import type { DownloadJob, MediaItem } from "@/domain/entities/media";
-import { toUserMessage } from "@/domain/errors/DomainError";
+import { appContainer } from "@/data/di/container";
+import { DomainError } from "@/domain/errors/DomainError";
 import {
-  type DownloaderIntent,
-  downloaderReducer,
   initialDownloaderState,
+  type DownloaderIntent,
 } from "./DownloaderContract";
+import { downloaderReducer } from "./downloaderReducer";
 
-export function useDownloaderMvi(activePlatform?: string) {
+export function useDownloaderMvi() {
   const [state, rawDispatch] = useReducer(
     downloaderReducer,
     initialDownloaderState
   );
-  const unsubscribeRef = useRef<(() => void) | null>(null);
-  const pendingMetaRef = useRef<MediaItem | null>(null);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  const stopStreamRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    rawDispatch({
-      type: "HISTORY_LOADED",
-      history: container.manageDownloadUseCase.getHistory(),
+    let active = true;
+    appContainer.inspectUrlUseCase.loadConfig().then((config) => {
+      if (active) {
+        rawDispatch({ type: "CONFIG_LOADED", config });
+      }
     });
-    container.inspectUrlUseCase
-      .loadConfig()
-      .then((config) => rawDispatch({ type: "CONFIG_LOADED", config }))
-      .catch(() => {
-        // retain defaults
-      });
-
     return () => {
-      if (unsubscribeRef.current) unsubscribeRef.current();
+      active = false;
+      stopStreamRef.current?.();
     };
   }, []);
 
@@ -45,183 +40,124 @@ export function useDownloaderMvi(activePlatform?: string) {
     return () => clearInterval(timer);
   }, [state.countdownLeft]);
 
-  const attachJobObserver = useCallback(
-    (job: DownloadJob, meta: MediaItem | null) => {
-      if (unsubscribeRef.current) {
-        unsubscribeRef.current();
-        unsubscribeRef.current = null;
+  const watchDownloadJob = useCallback((jobId: string) => {
+    stopStreamRef.current?.();
+    stopStreamRef.current = appContainer.manageDownloadUseCase.watchJob(
+      jobId,
+      (job) => {
+        rawDispatch({ type: "JOB_UPDATED", job });
+      },
+      (err) => {
+        rawDispatch({
+          type: "JOB_FAILED",
+          error: err.message || "Lost connection while tracking download.",
+        });
       }
-      pendingMetaRef.current = meta;
-      const countdown = state.config.adsEnabled
-        ? state.config.countdownSeconds
-        : 0;
-      rawDispatch({ type: "JOB_STARTED", job, countdown });
-
-      if (job.status === "ready") {
-        toast.success("Media ready to download!");
-        if (meta) {
-          const updated = container.manageDownloadUseCase.recordCompleted(
-            meta,
-            job
-          );
-          rawDispatch({ type: "HISTORY_LOADED", history: updated });
-        }
-        return;
-      }
-      if (job.status === "failed") return;
-
-      unsubscribeRef.current = container.manageDownloadUseCase.observeJob(
-        job.jobId,
-        meta,
-        (updatedJob) => {
-          rawDispatch({ type: "JOB_UPDATED", job: updatedJob });
-          if (updatedJob.status === "ready") {
-            toast.success("Media ready to download!");
-            trackEvent({
-              event: "download_ready",
-              platform: meta?.platform,
-              meta: { jobId: updatedJob.jobId },
-            });
-          } else if (
-            updatedJob.status === "failed" &&
-            updatedJob.errorMessage
-          ) {
-            toast.error(updatedJob.errorMessage);
-          }
-        },
-        (updatedHistory) => {
-          rawDispatch({ type: "HISTORY_LOADED", history: updatedHistory });
-        },
-        (errMsg) => {
-          rawDispatch({ type: "JOB_FAILED", error: errMsg });
-          toast.error(errMsg);
-        }
-      );
-    },
-    [state.config.adsEnabled, state.config.countdownSeconds]
-  );
+    );
+  }, []);
 
   const dispatch = useCallback(
     async (intent: DownloaderIntent) => {
-      switch (intent.type) {
-        case "URL_CHANGED":
-        case "TURNSTILE_VERIFIED":
-        case "FORMAT_SELECTED":
-          rawDispatch(intent);
-          return;
+      const current = stateRef.current;
 
+      switch (intent.type) {
         case "PASTE_CLIPBOARD": {
           try {
             const text = await navigator.clipboard.readText();
-            if (text) {
+            if (text && text.trim()) {
               rawDispatch({ type: "URL_CHANGED", url: text.trim() });
-              toast.success("Link pasted from clipboard");
-            } else {
-              toast.info("Clipboard is empty");
             }
           } catch {
-            toast.error("Clipboard access blocked—paste manually with Cmd+V");
+            // Clipboard permission denied or unavailable
           }
           return;
         }
 
         case "SUBMIT_INSPECT": {
           rawDispatch({ type: "INSPECT_LOADING" });
-          trackEvent({ event: "inspect_started", platform: activePlatform });
+          setTimeout(() => {
+            rawDispatch({ type: "SCAN_BEAM_FINISHED" });
+          }, 950);
+
           try {
-            const result = await container.inspectUrlUseCase.execute(
-              state.url,
-              state.turnstileToken
+            const result = await appContainer.inspectUrlUseCase.execute(
+              current.url,
+              current.turnstileToken
             );
             rawDispatch({ type: "INSPECT_SUCCESS", result });
-            trackEvent({
-              event: "inspect_succeeded",
-              platform: result.platform,
-              meta: { count: result.count, isMulti: result.isMultiVideo },
-            });
           } catch (err) {
-            const msg = toUserMessage(err, "Unable to inspect URL.");
+            const msg =
+              err instanceof DomainError
+                ? err.message
+                : "Failed to inspect URL. Please verify the link is public.";
             rawDispatch({ type: "INSPECT_FAILURE", error: msg });
-            toast.error(msg);
           }
           return;
         }
 
         case "START_SINGLE_DOWNLOAD": {
           const formatId =
-            state.selectedFormats[intent.item.id] ||
+            intent.formatId ||
+            current.selectedFormats[intent.item.id] ||
             intent.item.formats[0]?.formatId ||
             "bestvideo+bestaudio/best";
-          trackEvent({
-            event: "download_started",
-            platform: intent.item.platform,
-          });
+
           try {
-            const job = await container.manageDownloadUseCase.startSingle(
+            const job = await appContainer.manageDownloadUseCase.startSingle(
               intent.item,
-              formatId
+              formatId,
+              current.turnstileToken
             );
-            attachJobObserver(job, intent.item);
+            rawDispatch({
+              type: "JOB_STARTED",
+              job,
+              countdown: current.config.countdownSeconds,
+            });
+            if (job.status !== "ready" && job.status !== "failed") {
+              watchDownloadJob(job.jobId);
+            }
           } catch (err) {
-            const msg = toUserMessage(err, "Failed to start download.");
+            const msg =
+              err instanceof DomainError
+                ? err.message
+                : "Unable to start download job.";
             rawDispatch({ type: "JOB_FAILED", error: msg });
-            toast.error(msg);
           }
           return;
         }
 
         case "START_BATCH_DOWNLOAD": {
-          if (!state.inspectResult || state.inspectResult.items.length === 0) {
-            return;
-          }
-          const firstItem = state.inspectResult.items[0];
-          const formatId =
-            state.selectedFormats[firstItem.id] || "bestvideo+bestaudio/best";
-          trackEvent({
-            event: "batch_download_started",
-            platform: state.inspectResult.platform,
-            meta: { count: state.inspectResult.items.length },
-          });
+          if (!current.inspectResult) return;
           try {
-            const job = await container.manageDownloadUseCase.startBatch(
-              state.inspectResult.items,
-              formatId
+            const job = await appContainer.manageDownloadUseCase.startBatch(
+              current.inspectResult.items,
+              new Set(current.selectedItemIds),
+              current.turnstileToken
             );
-            attachJobObserver(job, firstItem);
+            rawDispatch({
+              type: "JOB_STARTED",
+              job,
+              countdown: current.config.countdownSeconds,
+            });
+            if (job.status !== "ready" && job.status !== "failed") {
+              watchDownloadJob(job.jobId);
+            }
           } catch (err) {
-            const msg = toUserMessage(err, "Failed to start batch download.");
+            const msg =
+              err instanceof DomainError
+                ? err.message
+                : "Unable to start batch ZIP download.";
             rawDispatch({ type: "JOB_FAILED", error: msg });
-            toast.error(msg);
           }
           return;
         }
 
-        case "SELECT_HISTORY_ITEM":
+        default:
           rawDispatch(intent);
-          window.scrollTo({ top: 0, behavior: "smooth" });
-          return;
-
-        case "CLEAR_HISTORY":
-          container.manageDownloadUseCase.clearHistory();
-          rawDispatch(intent);
-          toast.info("Local download history cleared");
-          return;
       }
     },
-    [
-      activePlatform,
-      attachJobObserver,
-      state.inspectResult,
-      state.selectedFormats,
-      state.turnstileToken,
-      state.url,
-    ]
+    [watchDownloadJob]
   );
 
-  return {
-    state,
-    dispatch,
-    resolveDownloadUrl: (rawUrl: string) =>
-      container.manageDownloadUseCase.resolveDownloadUrl(rawUrl),
-  };
+  return { state, dispatch };
 }

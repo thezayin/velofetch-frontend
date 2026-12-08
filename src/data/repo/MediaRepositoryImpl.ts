@@ -4,14 +4,11 @@ import type {
   PublicConfig,
 } from "@/domain/entities/media";
 import type { MediaRepository } from "@/domain/repo/MediaRepository";
-import { API_BASE_URL, HttpApiClient } from "../datasource/HttpApiClient";
-import { trackEvent } from "../datasource/telemetry";
+import { HttpApiClient } from "../datasource/HttpApiClient";
 import {
-  type DownloadJobDto,
+  ApiMappers,
   type InspectResponseDto,
-  mapDownloadJob,
-  mapInspectResult,
-  mapPublicConfig,
+  type JobResponseDto,
   type PublicConfigDto,
 } from "../mapper/apiMappers";
 
@@ -19,143 +16,145 @@ export class MediaRepositoryImpl implements MediaRepository {
   constructor(private readonly client: HttpApiClient) {}
 
   async getPublicConfig(): Promise<PublicConfig> {
-    const dto = await this.client.requestJson<PublicConfigDto>(
-      "/api/v1/config",
-      undefined,
-      "get_config"
-    );
-    return mapPublicConfig(dto);
+    try {
+      const dto = await this.client.request<PublicConfigDto>("/api/v1/config");
+      return ApiMappers.mapPublicConfig(dto);
+    } catch {
+      return ApiMappers.mapPublicConfig({});
+    }
   }
 
   async inspectUrl(
     url: string,
     turnstileToken: string | null
   ): Promise<InspectResult> {
-    const dto = await this.client.requestJson<InspectResponseDto>(
-      "/api/v1/inspect",
-      {
-        method: "POST",
-        body: JSON.stringify({
-          url,
-          turnstile_token: turnstileToken,
-        }),
+    const dto = await this.client.request<InspectResponseDto>("/api/v1/inspect", {
+      method: "POST",
+      body: {
+        url,
+        turnstile_token: turnstileToken,
       },
-      "inspect_url"
-    );
-    return mapInspectResult(dto);
+    });
+    return ApiMappers.mapInspectResult(dto, url);
   }
 
-  async enqueueDownload(
+  async createSingleJob(
     sourceUrl: string,
-    formatId: string
+    formatId: string,
+    turnstileToken: string | null
   ): Promise<DownloadJob> {
-    const dto = await this.client.requestJson<DownloadJobDto>(
-      "/api/v1/download",
-      {
-        method: "POST",
-        body: JSON.stringify({
-          source_url: sourceUrl,
-          format_id: formatId,
-        }),
+    const dto = await this.client.request<JobResponseDto>("/api/v1/jobs", {
+      method: "POST",
+      body: {
+        source_url: sourceUrl,
+        format_id: formatId,
+        turnstile_token: turnstileToken,
       },
-      "enqueue_download"
-    );
-    return mapDownloadJob(dto);
+    });
+    return ApiMappers.mapDownloadJob(dto, (u) => this.client.resolveUrl(u));
   }
 
-  async enqueueBatchDownload(
+  async createBatchJob(
     sourceUrls: string[],
-    formatId: string
+    turnstileToken: string | null
   ): Promise<DownloadJob> {
-    const dto = await this.client.requestJson<DownloadJobDto>(
-      "/api/v1/download/batch",
-      {
-        method: "POST",
-        body: JSON.stringify({
-          source_urls: sourceUrls,
-          format_id: formatId,
-        }),
+    const dto = await this.client.request<JobResponseDto>("/api/v1/jobs/batch", {
+      method: "POST",
+      body: {
+        source_urls: sourceUrls,
+        turnstile_token: turnstileToken,
       },
-      "enqueue_batch_download"
-    );
-    return mapDownloadJob(dto);
+    });
+    return ApiMappers.mapDownloadJob(dto, (u) => this.client.resolveUrl(u));
   }
 
-  async getJobStatus(jobId: string): Promise<DownloadJob> {
-    const dto = await this.client.requestJson<DownloadJobDto>(
-      `/api/v1/status/${encodeURIComponent(jobId)}`,
-      undefined,
-      "poll_job_status"
+  async getJob(jobId: string): Promise<DownloadJob> {
+    const dto = await this.client.request<JobResponseDto>(
+      `/api/v1/jobs/${encodeURIComponent(jobId)}`
     );
-    return mapDownloadJob(dto);
+    return ApiMappers.mapDownloadJob(dto, (u) => this.client.resolveUrl(u));
   }
 
-  subscribeToJob(
+  streamJob(
     jobId: string,
     onUpdate: (job: DownloadJob) => void,
-    onError: (message: string) => void
+    onError: (err: Error) => void
   ): () => void {
-    let closed = false;
+    let stopped = false;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
-    const eventSource = new EventSource(
-      `${API_BASE_URL}/api/v1/jobs/${encodeURIComponent(jobId)}/events`
-    );
+    let eventSource: EventSource | null = null;
 
-    const stopAll = () => {
-      closed = true;
-      eventSource.close();
+    const cleanup = () => {
+      stopped = true;
+      if (eventSource) {
+        eventSource.close();
+        eventSource = null;
+      }
       if (pollTimer) {
         clearInterval(pollTimer);
         pollTimer = null;
       }
     };
 
-    const handleJob = (job: DownloadJob) => {
-      if (closed) return;
-      onUpdate(job);
-      if (job.status === "ready" || job.status === "failed") {
-        stopAll();
+    const pollOnce = async () => {
+      if (stopped) return;
+      try {
+        const job = await this.getJob(jobId);
+        onUpdate(job);
+        if (job.status === "ready" || job.status === "failed") {
+          cleanup();
+        }
+      } catch (err) {
+        cleanup();
+        onError(err instanceof Error ? err : new Error("Polling failed"));
       }
     };
 
-    const startPollingFallback = () => {
-      if (closed || pollTimer) return;
-      trackEvent({ event: "sse_fallback_to_poll", meta: { jobId } });
-      pollTimer = setInterval(async () => {
-        if (closed) return;
-        try {
-          const latest = await this.getJobStatus(jobId);
-          handleJob(latest);
-        } catch (err) {
-          if (!closed) {
-            stopAll();
-            onError(
-              err instanceof Error ? err.message : "Failed to poll job status."
-            );
-          }
-        }
+    const startPolling = () => {
+      if (stopped || pollTimer) return;
+      void pollOnce();
+      pollTimer = setInterval(() => {
+        void pollOnce();
       }, 1500);
     };
 
-    eventSource.addEventListener("progress", (evt) => {
+    if (typeof window !== "undefined" && typeof EventSource !== "undefined") {
       try {
-        const parsed = JSON.parse((evt as MessageEvent).data) as DownloadJobDto;
-        handleJob(mapDownloadJob(parsed));
+        const sseUrl = this.client.resolveUrl(
+          `/api/v1/jobs/${encodeURIComponent(jobId)}/events`
+        );
+        eventSource = new EventSource(sseUrl);
+
+        eventSource.onmessage = (event) => {
+          if (stopped) return;
+          try {
+            const parsed = JSON.parse(event.data) as JobResponseDto;
+            const job = ApiMappers.mapDownloadJob(parsed, (u) =>
+              this.client.resolveUrl(u)
+            );
+            onUpdate(job);
+            if (job.status === "ready" || job.status === "failed") {
+              cleanup();
+            }
+          } catch {
+            // Ignore heartbeat / non-JSON SSE frames
+          }
+        };
+
+        eventSource.onerror = () => {
+          if (eventSource) {
+            eventSource.close();
+            eventSource = null;
+          }
+          startPolling();
+        };
       } catch {
-        // ignore malformed SSE frame
+        startPolling();
       }
-    });
+    } else {
+      startPolling();
+    }
 
-    eventSource.onerror = () => {
-      eventSource.close();
-      startPollingFallback();
-    };
-
-    return stopAll;
-  }
-
-  resolveDownloadUrl(downloadUrl: string): string {
-    if (/^https?:\/\//i.test(downloadUrl)) return downloadUrl;
-    return `${API_BASE_URL}${downloadUrl.startsWith("/") ? "" : "/"}${downloadUrl}`;
+    return cleanup;
   }
 }

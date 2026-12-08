@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
-import { Check, Mail, Send, X } from "lucide-react";
-import { useContactMvi } from "@/presentation/contact/mvi/useContactMvi";
-import { TurnstileWidget } from "./TurnstileWidget";
+import React from "react";
+import { Check, Send, X } from "lucide-react";
+import { useContactMvi } from "../mvi/useContactMvi";
+import { TurnstileWidget } from "@/presentation/shared/components/TurnstileWidget";
 
 interface ContactModalProps {
   open: boolean;
@@ -12,42 +12,17 @@ interface ContactModalProps {
 
 export function ContactModal({ open, onClose }: ContactModalProps) {
   const { state, dispatch } = useContactMvi();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
-  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const [localError, setLocalError] = useState<string | null>(null);
 
   if (!open) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || !email.trim() || !message.trim()) {
-      setLocalError("Please complete all fields before sending.");
-      return;
-    }
-    setLocalError(null);
-    dispatch({
-      type: "SUBMIT_CONTACT",
-      payload: {
-        category: "general",
-        name: name.trim(),
-        email: email.trim(),
-        subject: "VeloFetch Web Support Inquiry",
-        message: message.trim(),
-        gdprConsent: true,
-        turnstileToken: turnstileToken || undefined,
-      },
-    });
+  const handleClose = () => {
+    dispatch({ type: "RESET_CONTACT" });
+    onClose();
   };
 
-  const handleClose = () => {
-    setName("");
-    setEmail("");
-    setMessage("");
-    setLocalError(null);
-    dispatch({ type: "RESET" });
-    onClose();
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    dispatch({ type: "SUBMIT_CONTACT" });
   };
 
   return (
@@ -76,7 +51,7 @@ export function ContactModal({ open, onClose }: ContactModalProps) {
           </button>
         </div>
 
-        {state.status === "submitted" ? (
+        {state.referenceId ? (
           <div className="text-center py-6 space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-[#10B981]/15 border border-[#10B981]/25 text-emerald-600 flex items-center justify-center mx-auto">
               <Check className="w-6 h-6" />
@@ -85,8 +60,10 @@ export function ContactModal({ open, onClose }: ContactModalProps) {
               Message Sent
             </h3>
             <p className="text-xs sm:text-sm text-[#475569] max-w-xs mx-auto">
-              Thanks for reaching out. Our London support team will reply to your email shortly.
-              {state.referenceId ? ` Ref: ${state.referenceId}` : ""}
+              Thanks for reaching out. Our London support team will reply to your email shortly. Ref:{" "}
+              <span className="font-mono font-semibold text-[#0F172A]">
+                {state.referenceId}
+              </span>
             </p>
             <button
               type="button"
@@ -100,72 +77,109 @@ export function ContactModal({ open, onClose }: ContactModalProps) {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label
-                htmlFor="modalContactName"
+                htmlFor="contactName"
                 className="block text-xs font-semibold text-[#0F172A] mb-1.5"
               >
                 Full Name
               </label>
               <input
-                id="modalContactName"
+                id="contactName"
                 type="text"
                 required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+                value={state.name}
+                onChange={(e) =>
+                  dispatch({
+                    type: "FIELD_CHANGED",
+                    field: "name",
+                    value: e.target.value,
+                  })
+                }
                 placeholder="Alex Morgan"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-white/90 border border-slate-200 text-sm text-[#0F172A] placeholder-slate-400 focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15 transition-all"
               />
             </div>
+
             <div>
               <label
-                htmlFor="modalContactEmail"
+                htmlFor="contactEmail"
                 className="block text-xs font-semibold text-[#0F172A] mb-1.5"
               >
                 Email Address
               </label>
               <input
-                id="modalContactEmail"
+                id="contactEmail"
                 type="email"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                value={state.email}
+                onChange={(e) =>
+                  dispatch({
+                    type: "FIELD_CHANGED",
+                    field: "email",
+                    value: e.target.value,
+                  })
+                }
                 placeholder="alex@example.com"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-white/90 border border-slate-200 text-sm text-[#0F172A] placeholder-slate-400 focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15 transition-all"
               />
             </div>
+
             <div>
               <label
-                htmlFor="modalContactMessage"
+                htmlFor="contactMessage"
                 className="block text-xs font-semibold text-[#0F172A] mb-1.5"
               >
                 Message Body
               </label>
               <textarea
-                id="modalContactMessage"
+                id="contactMessage"
                 rows={4}
                 required
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
+                value={state.message}
+                onChange={(e) =>
+                  dispatch({
+                    type: "FIELD_CHANGED",
+                    field: "message",
+                    value: e.target.value,
+                  })
+                }
                 placeholder="How can we help you today?"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-white/90 border border-slate-200 text-sm text-[#0F172A] placeholder-slate-400 focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15 transition-all resize-none"
               />
             </div>
 
-            <TurnstileWidget onToken={setTurnstileToken} />
+            <label className="flex items-start gap-2.5 text-xs text-[#475569] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={state.gdprConsent}
+                onChange={(e) =>
+                  dispatch({
+                    type: "CONSENT_CHANGED",
+                    checked: e.target.checked,
+                  })
+                }
+                className="mt-0.5 rounded border-slate-300 text-[#4F46E5]"
+              />
+              <span>
+                I consent to VeloFetch processing my message under GDPR privacy standards.
+              </span>
+            </label>
 
-            {(localError || state.errorMessage) && (
-              <p className="text-xs text-red-600 font-semibold">
-                {localError || state.errorMessage}
-              </p>
+            <TurnstileWidget
+              onToken={(token) =>
+                dispatch({ type: "TURNSTILE_VERIFIED", token })
+              }
+            />
+
+            {state.error && (
+              <p className="text-xs text-red-600 font-semibold">{state.error}</p>
             )}
 
             <button
               type="submit"
-              disabled={state.status === "submitting"}
+              disabled={state.submitting}
               className="btn-kinetic w-full py-3 rounded-xl font-display font-bold text-sm text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
-              <span>
-                {state.status === "submitting" ? "Sending..." : "Send Message"}
-              </span>
+              <span>{state.submitting ? "Sending..." : "Send Message"}</span>
               <Send className="w-4 h-4" />
             </button>
           </form>

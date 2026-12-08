@@ -1,38 +1,31 @@
-import type { DlqSnapshot } from "../entities/media";
+import type { DlqSnapshot } from "../entities/admin";
 import { DomainError } from "../errors/DomainError";
 import type { AdminDlqRepository } from "../repo/AdminDlqRepository";
 
-export interface ManageDlqUseCase {
-  list(adminKey: string): Promise<DlqSnapshot>;
-  replayOne(adminKey: string, jobId: string): Promise<string>;
-  replayAll(adminKey: string): Promise<string>;
-  purgeAll(adminKey: string): Promise<string>;
-}
+export class ManageDlqUseCase {
+  constructor(private readonly adminRepo: AdminDlqRepository) {}
 
-export class ManageDlqUseCaseImpl implements ManageDlqUseCase {
-  constructor(private readonly dlqRepo: AdminDlqRepository) {}
-
-  private ensureKey(adminKey: string): string {
+  private requireKey(adminKey: string): string {
     const trimmed = adminKey.trim();
     if (!trimmed) {
-      throw new DomainError("UNAUTHORIZED", "Admin key is required.", 401);
+      throw new DomainError(
+        "Admin key is required.",
+        "UNAUTHORIZED",
+        401
+      );
     }
     return trimmed;
   }
 
-  async list(adminKey: string): Promise<DlqSnapshot> {
-    return this.dlqRepo.list(this.ensureKey(adminKey));
+  async load(adminKey: string, limit = 50): Promise<DlqSnapshot> {
+    return this.adminRepo.getDlq(this.requireKey(adminKey), limit);
   }
 
-  async replayOne(adminKey: string, jobId: string): Promise<string> {
-    return this.dlqRepo.replayOne(this.ensureKey(adminKey), jobId);
+  async replay(adminKey: string, jobId: string): Promise<void> {
+    await this.adminRepo.replayJob(this.requireKey(adminKey), jobId);
   }
 
-  async replayAll(adminKey: string): Promise<string> {
-    return this.dlqRepo.replayAll(this.ensureKey(adminKey));
-  }
-
-  async purgeAll(adminKey: string): Promise<string> {
-    return this.dlqRepo.purgeAll(this.ensureKey(adminKey));
+  async purge(adminKey: string): Promise<number> {
+    return this.adminRepo.purgeDlq(this.requireKey(adminKey));
   }
 }

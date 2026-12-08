@@ -1,5 +1,5 @@
-import type { ContactReceipt, ContactSubmission } from "../entities/media";
+import type { ContactReceipt, ContactSubmission } from "../entities/contact";
 
 export interface ContactRepository {
-  submit(payload: ContactSubmission): Promise<ContactReceipt>;
+  submitContact(submission: ContactSubmission): Promise<ContactReceipt>;
 }

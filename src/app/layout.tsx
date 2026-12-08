@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "sonner";
-import { ObservabilityProvider } from "@/presentation/shared/ObservabilityProvider";
-import { getSiteUrl } from "@/presentation/shared/seo";
+import { ObservabilityProvider } from "@/presentation/shared/components/ObservabilityProvider";
+import { getSiteUrl } from "@/presentation/shared/seo/seo";
 import "./globals.css";
 
 const inter = Inter({

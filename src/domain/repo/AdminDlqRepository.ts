@@ -1,8 +1,7 @@
-import type { DlqSnapshot } from "../entities/media";
+import type { DlqSnapshot } from "../entities/admin";
 
 export interface AdminDlqRepository {
-  list(adminKey: string, limit?: number): Promise<DlqSnapshot>;
-  replayOne(adminKey: string, jobId: string): Promise<string>;
-  replayAll(adminKey: string, limit?: number): Promise<string>;
-  purgeAll(adminKey: string): Promise<string>;
+  getDlq(adminKey: string, limit?: number): Promise<DlqSnapshot>;
+  replayJob(adminKey: string, jobId: string): Promise<void>;
+  purgeDlq(adminKey: string): Promise<number>;
 }
