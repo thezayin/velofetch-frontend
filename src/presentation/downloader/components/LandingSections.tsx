@@ -35,10 +35,10 @@ export function LandingSections({ faqs }: LandingSectionsProps) {
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <h3 className="font-display font-bold text-lg text-[#0F172A]">
-                Watermark-Free
+                Original Stream Quality
               </h3>
               <p className="text-sm text-[#475569] mt-2 leading-relaxed">
-                Extracts the clean, original MP4 stream directly from platform CDNs before any bouncing logo or watermark overlay is stamped.
+                Fetches the clean, publicly accessible MP4 web stream directly from the CDN without re-encoding or adding third-party overlays.
               </p>
             </div>
 
@@ -94,7 +94,7 @@ export function LandingSections({ faqs }: LandingSectionsProps) {
                   TikTok
                 </div>
                 <div className="font-mono text-[11px] text-slate-400">
-                  No Watermark
+                  Clean Public MP4
                 </div>
               </div>
               <span className="w-2.5 h-2.5 rounded-full bg-[#06B6D4]" />
@@ -124,7 +124,7 @@ export function LandingSections({ faqs }: LandingSectionsProps) {
                   YouTube
                 </div>
                 <div className="font-mono text-[11px] text-slate-400">
-                  Up to 4K UHD
+                  Public Metadata & MP4
                 </div>
               </div>
               <span className="w-2.5 h-2.5 rounded-full bg-[#EF4444]" />
