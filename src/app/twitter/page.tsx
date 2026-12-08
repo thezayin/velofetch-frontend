@@ -15,7 +15,7 @@ export default function Page() {
     <>
       <DownloaderView
         activePlatform={config.platform}
-        heading={config.heading}
+        headline={config.heading}
         subtitle={config.subtitle}
       />
       <div className="px-4 pb-16">
