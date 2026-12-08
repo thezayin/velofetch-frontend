@@ -1,10 +1,171 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-mono), monospace;
+  --color-pearl: #F5F7FB;
+  --color-slateInk: #0F172A;
+  --color-slateMuted: #475569;
+  --color-midnight: #0B0F19;
+  --color-indigoBrand: #4F46E5;
+  --color-emeraldBrand: #10B981;
+}
+
 :root {
-  color-scheme: dark;
+  --aurora-1: rgba(6, 182, 212, 0.24);
+  --aurora-2: rgba(79, 70, 229, 0.22);
+  --aurora-3: rgba(139, 92, 246, 0.18);
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body {
-  background-color: #09090b;
-  color: #f4f4f5;
+  background-color: #F5F7FB;
+  color: #0F172A;
+  overflow-x: hidden;
+}
+
+.aurora-wrapper {
+  transition: transform 0.9s var(--spring);
+}
+.aurora-wrapper.aurora-focused {
+  transform: scale(0.86);
+}
+
+.aurora-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(72px);
+  transition: background 0.85s var(--spring), transform 0.85s var(--spring);
+  will-change: transform;
+}
+
+@keyframes floatSlow1 {
+  0%, 100% { transform: translate(0px, 0px) scale(1); }
+  50% { transform: translate(28px, -18px) scale(1.06); }
+}
+@keyframes floatSlow2 {
+  0%, 100% { transform: translate(0px, 0px) scale(1); }
+  50% { transform: translate(-26px, 22px) scale(1.08); }
+}
+@keyframes floatSlow3 {
+  0%, 100% { transform: translate(0px, 0px) scale(1); }
+  50% { transform: translate(18px, 20px) scale(0.95); }
+}
+
+.orb-1 {
+  background: var(--aurora-1);
+  animation: floatSlow1 14s ease-in-out infinite;
+}
+.orb-2 {
+  background: var(--aurora-2);
+  animation: floatSlow2 16s ease-in-out infinite;
+}
+.orb-3 {
+  background: var(--aurora-3);
+  animation: floatSlow3 18s ease-in-out infinite;
+}
+
+.optical-glass {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    0 20px 50px -18px rgba(15, 23, 42, 0.12),
+    0 2px 10px -2px rgba(15, 23, 42, 0.05);
+}
+
+.optical-card {
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 12px 30px -14px rgba(15, 23, 42, 0.08);
+  transition: transform 0.45s var(--spring), box-shadow 0.45s var(--spring), border-color 0.3s ease;
+}
+.optical-card:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 22px 44px -16px rgba(15, 23, 42, 0.14);
+}
+
+.btn-kinetic {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0F172A 0%, #312E81 55%, #4F46E5 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 10px 24px -8px rgba(79, 70, 229, 0.45);
+  transition: transform 0.4s var(--spring), box-shadow 0.4s var(--spring), filter 0.25s ease;
+}
+.btn-kinetic::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -75%;
+  width: 45%;
+  height: 200%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  transform: rotate(25deg);
+  animation: sheenSweep 4.8s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes sheenSweep {
+  0%, 62% { left: -75%; }
+  100% { left: 145%; }
+}
+.btn-kinetic:hover {
+  transform: translateY(-1.5px);
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 16px 32px -8px rgba(79, 70, 229, 0.52);
+}
+.btn-kinetic:active {
+  transform: translateY(0) scale(0.98);
+}
+
+@keyframes scanBeam {
+  0% { transform: translateX(-110%); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateX(260%); opacity: 0; }
+}
+.scanning-beam {
+  position: absolute;
+  inset: 0;
+  width: 46%;
+  background: linear-gradient(90deg, transparent, rgba(79, 70, 229, 0.18), rgba(6, 182, 212, 0.35), transparent);
+  pointer-events: none;
+  animation: scanBeam 0.95s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.sponsored-slot {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px dashed rgba(148, 163, 184, 0.55);
+}
+
+@keyframes springReveal {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-spring {
+  animation: springReveal 0.55s var(--spring) forwards;
+}
+
+.faq-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.4s var(--spring);
+}
+.faq-grid.open {
+  grid-template-rows: 1fr;
+}
+.faq-inner {
+  overflow: hidden;
 }

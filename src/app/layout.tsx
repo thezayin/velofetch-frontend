@@ -1,14 +1,35 @@
 import type { Metadata } from "next";
+import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 import { ObservabilityProvider } from "@/presentation/shared/ObservabilityProvider";
 import { getSiteUrl } from "@/presentation/shared/seo";
 import "./globals.css";
 
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-jakarta",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
-  title: "VeloFetch — Fast Video & Media Downloader",
+  title: "VeloFetch — Download Any Video. Pure. Instant.",
   description:
-    "Download public videos from YouTube, TikTok, Instagram, Facebook, and X in high quality.",
+    "Download public videos from TikTok, Instagram Reels, YouTube 4K, and any webpage with zero watermarks. Fast, private, and free.",
 };
 
 export default function RootLayout({
@@ -17,11 +38,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className="bg-zinc-950 text-zinc-100 antialiased">
+    <html
+      lang="en"
+      className={`scroll-smooth ${inter.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="min-h-screen flex flex-col bg-[#F5F7FB] font-sans text-[#0F172A] antialiased selection:bg-[#4F46E5]/15 selection:text-[#4F46E5]">
         <ObservabilityProvider />
         {children}
-        <Toaster theme="dark" position="bottom-right" richColors />
+        <Toaster theme="light" position="bottom-right" richColors />
       </body>
     </html>
   );

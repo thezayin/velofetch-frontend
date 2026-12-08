@@ -249,36 +249,11 @@ export function SeoStructuredData({ config }: { config: PlatformSeoConfig }) {
   };
 
   return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify([softwareSchema, faqSchema]),
-        }}
-      />
-      <section
-        aria-label="Frequently Asked Questions"
-        className="mx-auto mt-12 w-full max-w-3xl border-t border-zinc-800/80 pt-8"
-      >
-        <h2 className="mb-4 text-lg font-semibold text-zinc-100">
-          Frequently Asked Questions
-        </h2>
-        <div className="space-y-3">
-          {config.faqs.map((faq) => (
-            <details
-              key={faq.question}
-              className="group rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-3"
-            >
-              <summary className="cursor-pointer list-none font-medium text-zinc-200 marker:hidden">
-                {faq.question}
-              </summary>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-                {faq.answer}
-              </p>
-            </details>
-          ))}
-        </div>
-      </section>
-    </>
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify([softwareSchema, faqSchema]),
+      }}
+    />
   );
 }

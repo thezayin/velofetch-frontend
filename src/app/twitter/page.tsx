@@ -17,10 +17,9 @@ export default function Page() {
         activePlatform={config.platform}
         headline={config.heading}
         subtitle={config.subtitle}
+        faqs={config.faqs}
       />
-      <div className="px-4 pb-16">
-        <SeoStructuredData config={config} />
-      </div>
+      <SeoStructuredData config={config} />
     </>
   );
 }
