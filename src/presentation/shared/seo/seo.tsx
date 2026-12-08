@@ -65,12 +65,12 @@ export const PLATFORM_SEO_CONFIGS: Record<string, PlatformSeoConfig> = {
     key: "tiktok",
     platform: "tiktok",
     path: "/tiktok",
-    title: "TikTok Video Downloader (No Watermark HD) — VeloFetch",
+    title: "TikTok Public Video Archiver (Clean HD) — VeloFetch",
     description:
-      "Save public TikTok videos in crisp 1080p MP4 without bouncing watermarks or logos. Fast, free, and zero-log private.",
+      "Archive your own or publicly authorized TikTok videos in crisp 1080p MP4 quality. Fast, free, and zero-log private.",
     heading: "TikTok Video Downloader",
     subtitle:
-      "Paste any public TikTok video link to extract the clean, watermark-free 1080p MP4 stream or original MP3 audio.",
+      "Paste a public TikTok video link you own or are authorized to save to fetch the clean 1080p MP4 stream or audio.",
     faqs: COMMON_FAQS,
   },
   instagram: {
@@ -79,7 +79,7 @@ export const PLATFORM_SEO_CONFIGS: Record<string, PlatformSeoConfig> = {
     path: "/instagram",
     title: "Instagram Reels & Video Downloader HD — VeloFetch",
     description:
-      "Download public Instagram Reels and video posts in original Full HD MP4 quality with zero watermarks.",
+      "Archive your own or publicly authorized Instagram Reels and video posts in original Full HD MP4 quality.",
     heading: "Instagram Reels Downloader",
     subtitle:
       "Paste any public Instagram Reel or post URL to inspect and save the original CDN stream in seconds.",

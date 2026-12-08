@@ -58,7 +58,7 @@ export function SingleResultCard({
             {hasWatermarkFree && (
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#10B981]/10 border border-[#10B981]/25 text-emerald-700 text-[11px] font-bold">
                 <Check className="w-3 h-3" />
-                <span>No Watermark Verified</span>
+                <span>Original Stream Verified</span>
               </span>
             )}
             {item.author && (

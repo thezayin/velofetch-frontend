@@ -70,7 +70,7 @@ export default function OpenGraphImage() {
             maxWidth: 860,
           }}
         >
-          Download Any Video. Pure. Instant.
+          Save Public Videos. Pure. Instant.
         </div>
         <div
           style={{
@@ -80,7 +80,7 @@ export default function OpenGraphImage() {
             fontWeight: 600,
           }}
         >
-          TikTok (No Watermark) • Instagram Reels • YouTube 4K • X / Twitter
+          TikTok • Instagram Reels • YouTube Inspector • X / Twitter
         </div>
       </div>
     ),

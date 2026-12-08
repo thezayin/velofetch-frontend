@@ -46,7 +46,7 @@ export function FormatRow({
 
           {format.isWatermarkFree && !isAudio && (
             <span className="px-2 py-0.5 rounded-md font-mono text-[10px] font-semibold uppercase bg-[#10B981]/15 text-emerald-700 border border-[#10B981]/30">
-              NO WATERMARK
+              ORIGINAL STREAM
             </span>
           )}
 

@@ -8,7 +8,7 @@ interface PlatformDemoPillsProps {
 
 const SAMPLE_LINKS = [
   {
-    label: "TikTok (No Watermark)",
+    label: "TikTok (Public MP4)",
     dotClass: "bg-[#06B6D4]",
     hoverBorder: "hover:border-cyan-400/70",
     url: "https://www.tiktok.com/@tiktok/video/7106594312292453675",
