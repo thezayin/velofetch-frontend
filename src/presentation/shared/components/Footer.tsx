@@ -115,17 +115,17 @@ export function Footer({ onOpenContact, onOpenGdpr }: FooterProps) {
             </h3>
             <ul className="space-y-2.5">
               <li>
-                <Link href="/contact" className="hover:text-white transition-colors">
+                <Link href="/privacy" className="hover:text-white transition-colors">
                   Privacy Policy & GDPR
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-white transition-colors">
+                <Link href="/terms" className="hover:text-white transition-colors">
                   Terms of Service
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-white transition-colors">
+                <Link href="/dmca" className="hover:text-white transition-colors">
                   DMCA
                 </Link>
               </li>
