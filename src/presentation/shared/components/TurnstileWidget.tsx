@@ -26,6 +26,9 @@ export interface TurnstileWidgetProps {
 
 export function TurnstileWidget({ onToken }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const onTokenRef = useRef(onToken);
+  onTokenRef.current = onToken;
+
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
   useEffect(() => {
@@ -33,15 +36,17 @@ export function TurnstileWidget({ onToken }: TurnstileWidgetProps) {
 
     let widgetId: string | null = null;
     let cancelled = false;
+    let pollTimer: number | null = null;
 
     const mountWidget = () => {
-      if (cancelled || !containerRef.current || !window.turnstile) return;
+      if (cancelled || !containerRef.current || !window.turnstile || widgetId) return;
+      containerRef.current.innerHTML = "";
       widgetId = window.turnstile.render(containerRef.current, {
         sitekey: siteKey,
         theme: "light",
-        callback: (token) => onToken(token),
-        "expired-callback": () => onToken(null),
-        "error-callback": () => onToken(null),
+        callback: (token) => onTokenRef.current(token),
+        "expired-callback": () => onTokenRef.current(null),
+        "error-callback": () => onTokenRef.current(null),
       });
     };
 
@@ -61,18 +66,30 @@ export function TurnstileWidget({ onToken }: TurnstileWidgetProps) {
         document.head.appendChild(script);
       } else {
         existingScript.addEventListener("load", mountWidget);
+        pollTimer = window.setInterval(() => {
+          if (window.turnstile) {
+            if (pollTimer) window.clearInterval(pollTimer);
+            mountWidget();
+          }
+        }, 100);
       }
     }
 
     return () => {
       cancelled = true;
+      if (pollTimer) window.clearInterval(pollTimer);
       if (widgetId && window.turnstile) {
-        window.turnstile.remove(widgetId);
+        try {
+          window.turnstile.remove(widgetId);
+        } catch {
+          // ignore cleanup errors if widget already removed
+        }
+        widgetId = null;
       }
     };
-  }, [siteKey, onToken]);
+  }, [siteKey]);
 
   if (!siteKey) return null;
 
-  return <div ref={containerRef} className="inline-block" />;
+  return <div ref={containerRef} className="inline-block min-h-[65px]" />;
 }
