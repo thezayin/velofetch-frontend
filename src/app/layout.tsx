@@ -42,7 +42,14 @@ export default function RootLayout({
       lang="en"
       className={`scroll-smooth ${inter.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen flex flex-col bg-[#F5F7FB] font-sans text-[#0F172A] antialiased selection:bg-[#4F46E5]/15 selection:text-[#4F46E5]">
+      <head>
+     <script
+       async
+       src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6152527719551053"
+       crossOrigin="anonymous"
+     />
+   </head>
+   <body className="min-h-screen flex flex-col bg-[#F5F7FB] font-sans text-[#0F172A] antialiased selection:bg-[#4F46E5]/15 selection:text-[#4F46E5]">
         <ObservabilityProvider />
         {children}
         <Toaster theme="light" position="bottom-right" richColors />
