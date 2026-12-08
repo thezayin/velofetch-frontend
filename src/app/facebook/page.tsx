@@ -1,18 +1,26 @@
 import type { Metadata } from "next";
 import { DownloaderView } from "@/presentation/downloader/components/DownloaderView";
+import {
+  buildPlatformMetadata,
+  PLATFORM_SEO_CONFIGS,
+  SeoStructuredData,
+} from "@/presentation/shared/seo";
 
-export const metadata: Metadata = {
-  title: "Facebook Video Downloader — VeloFetch",
-  description: "Download public Facebook videos and Reels in HD quality.",
-};
+const config = PLATFORM_SEO_CONFIGS.facebook;
 
-export default function FacebookPage() {
+export const metadata: Metadata = buildPlatformMetadata(config);
+
+export default function PlatformPage() {
   return (
-    <DownloaderView
-      activePlatform="facebook"
-      headline="Facebook Video Downloader"
-      subtitle="Paste a public Facebook video or watch URL to inspect available qualities."
-      placeholder="https://www.facebook.com/watch/?v=..."
-    />
+    <>
+      <DownloaderView
+        defaultPlatform={config.platform}
+        heading={config.heading}
+        subtitle={config.subtitle}
+      />
+      <div className="px-4 pb-16">
+        <SeoStructuredData config={config} />
+      </div>
+    </>
   );
 }

@@ -1,18 +1,26 @@
 import type { Metadata } from "next";
 import { DownloaderView } from "@/presentation/downloader/components/DownloaderView";
+import {
+  buildPlatformMetadata,
+  PLATFORM_SEO_CONFIGS,
+  SeoStructuredData,
+} from "@/presentation/shared/seo";
 
-export const metadata: Metadata = {
-  title: "X (Twitter) Video & GIF Downloader — VeloFetch",
-  description: "Download public videos and GIFs from X (Twitter) posts.",
-};
+const config = PLATFORM_SEO_CONFIGS.twitter;
 
-export default function TwitterPage() {
+export const metadata: Metadata = buildPlatformMetadata(config);
+
+export default function PlatformPage() {
   return (
-    <DownloaderView
-      activePlatform="twitter"
-      headline="X / Twitter Video Downloader"
-      subtitle="Paste a public X or Twitter post link to extract MP4 video streams."
-      placeholder="https://x.com/user/status/..."
-    />
+    <>
+      <DownloaderView
+        defaultPlatform={config.platform}
+        heading={config.heading}
+        subtitle={config.subtitle}
+      />
+      <div className="px-4 pb-16">
+        <SeoStructuredData config={config} />
+      </div>
+    </>
   );
 }

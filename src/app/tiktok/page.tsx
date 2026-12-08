@@ -1,18 +1,26 @@
 import type { Metadata } from "next";
 import { DownloaderView } from "@/presentation/downloader/components/DownloaderView";
+import {
+  buildPlatformMetadata,
+  PLATFORM_SEO_CONFIGS,
+  SeoStructuredData,
+} from "@/presentation/shared/seo";
 
-export const metadata: Metadata = {
-  title: "TikTok Video Downloader (No Watermark) — VeloFetch",
-  description: "Download public TikTok videos cleanly without watermarks.",
-};
+const config = PLATFORM_SEO_CONFIGS.tiktok;
 
-export default function TikTokPage() {
+export const metadata: Metadata = buildPlatformMetadata(config);
+
+export default function PlatformPage() {
   return (
-    <DownloaderView
-      activePlatform="tiktok"
-      headline="TikTok Video Downloader"
-      subtitle="Paste a public TikTok link to inspect watermark-free MP4 and audio options."
-      placeholder="https://www.tiktok.com/@user/video/..."
-    />
+    <>
+      <DownloaderView
+        defaultPlatform={config.platform}
+        heading={config.heading}
+        subtitle={config.subtitle}
+      />
+      <div className="px-4 pb-16">
+        <SeoStructuredData config={config} />
+      </div>
+    </>
   );
 }
