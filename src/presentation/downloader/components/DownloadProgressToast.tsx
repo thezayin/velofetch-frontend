@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { AlertCircle, Check, Download, Loader2, X } from "lucide-react";
 import type { DownloadJob } from "@/domain/entities/media";
 
@@ -16,12 +16,33 @@ export function DownloadProgressToast({
   visible,
   job,
   error,
-  countdownLeft,
   onDismiss,
 }: DownloadProgressToastProps) {
-  if (!visible || (!job && !error)) return null;
+  const triggeredJobIdRef = useRef<string | null>(null);
 
   const isReady = job?.status === "ready";
+  const downloadUrl = job?.downloadUrl ?? null;
+  const jobId = job?.jobId ?? null;
+  const filename = job?.filename || "velofetch-media";
+
+  useEffect(() => {
+    if (!visible || !isReady || !downloadUrl || !jobId) return;
+    if (triggeredJobIdRef.current === jobId) return;
+
+    triggeredJobIdRef.current = jobId;
+
+    const anchor = document.createElement("a");
+    anchor.href = downloadUrl;
+    anchor.setAttribute("download", filename);
+    anchor.rel = "noopener noreferrer";
+    anchor.style.display = "none";
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+  }, [visible, isReady, downloadUrl, jobId, filename]);
+
+  if (!visible || (!job && !error)) return null;
+
   const isFailed = job?.status === "failed" || Boolean(error && !job);
   const pct = isReady
     ? 100
@@ -30,7 +51,7 @@ export function DownloadProgressToast({
   const title = isFailed
     ? "Download failed"
     : isReady
-    ? "Ready to save!"
+    ? "Download started!"
     : job?.stage || "Preparing stream...";
 
   return (
@@ -82,19 +103,15 @@ export function DownloadProgressToast({
             </div>
           )}
 
-          {isReady && job?.downloadUrl && (
-            <div className="mt-3 flex justify-end">
+          {isReady && downloadUrl && (
+            <div className="mt-2.5 flex justify-end">
               <a
-                href={job.downloadUrl}
-                download={job.filename || "velofetch-media"}
-                className="btn-kinetic px-3.5 py-1.5 rounded-lg text-xs font-bold text-white inline-flex items-center gap-1.5"
+                href={downloadUrl}
+                download={filename}
+                className="text-[11px] font-semibold text-[#4F46E5] hover:underline inline-flex items-center gap-1"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>
-                  {countdownLeft > 0
-                    ? `Save File (${countdownLeft}s)`
-                    : "Save File"}
-                </span>
+                <Download className="w-3 h-3" />
+                <span>Download again</span>
               </a>
             </div>
           )}
