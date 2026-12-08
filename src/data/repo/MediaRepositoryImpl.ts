@@ -43,7 +43,7 @@ export class MediaRepositoryImpl implements MediaRepository {
     formatId: string,
     turnstileToken: string | null
   ): Promise<DownloadJob> {
-    const dto = await this.client.request<JobResponseDto>("/api/v1/jobs", {
+    const dto = await this.client.request<JobResponseDto>("/api/v1/download", {
       method: "POST",
       body: {
         source_url: sourceUrl,
@@ -58,7 +58,7 @@ export class MediaRepositoryImpl implements MediaRepository {
     sourceUrls: string[],
     turnstileToken: string | null
   ): Promise<DownloadJob> {
-    const dto = await this.client.request<JobResponseDto>("/api/v1/jobs/batch", {
+    const dto = await this.client.request<JobResponseDto>("/api/v1/download/batch", {
       method: "POST",
       body: {
         source_urls: sourceUrls,
@@ -70,7 +70,7 @@ export class MediaRepositoryImpl implements MediaRepository {
 
   async getJob(jobId: string): Promise<DownloadJob> {
     const dto = await this.client.request<JobResponseDto>(
-      `/api/v1/jobs/${encodeURIComponent(jobId)}`
+      `/api/v1/status/${encodeURIComponent(jobId)}`
     );
     return ApiMappers.mapDownloadJob(dto, (u) => this.client.resolveUrl(u));
   }
@@ -118,6 +118,22 @@ export class MediaRepositoryImpl implements MediaRepository {
       }, 1500);
     };
 
+    const handleSsePayload = (rawData: string) => {
+      if (stopped) return;
+      try {
+        const parsed = JSON.parse(rawData) as JobResponseDto;
+        const job = ApiMappers.mapDownloadJob(parsed, (u) =>
+          this.client.resolveUrl(u)
+        );
+        onUpdate(job);
+        if (job.status === "ready" || job.status === "failed") {
+          cleanup();
+        }
+      } catch {
+        // Ignore heartbeat / non-JSON SSE frames
+      }
+    };
+
     if (typeof window !== "undefined" && typeof EventSource !== "undefined") {
       try {
         const sseUrl = this.client.resolveUrl(
@@ -125,20 +141,12 @@ export class MediaRepositoryImpl implements MediaRepository {
         );
         eventSource = new EventSource(sseUrl);
 
+        eventSource.addEventListener("progress", (event) => {
+          handleSsePayload((event as MessageEvent).data);
+        });
+
         eventSource.onmessage = (event) => {
-          if (stopped) return;
-          try {
-            const parsed = JSON.parse(event.data) as JobResponseDto;
-            const job = ApiMappers.mapDownloadJob(parsed, (u) =>
-              this.client.resolveUrl(u)
-            );
-            onUpdate(job);
-            if (job.status === "ready" || job.status === "failed") {
-              cleanup();
-            }
-          } catch {
-            // Ignore heartbeat / non-JSON SSE frames
-          }
+          handleSsePayload(event.data);
         };
 
         eventSource.onerror = () => {
